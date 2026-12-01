@@ -11,7 +11,7 @@ use Plenty\Modules\Order\Models\Order;
 class CheckDeliveryHouseNumber
 {
     private const SALES_ORDER_TYPE = 1;
-    private const REVIEW_STATUS = 5.1;
+    private const REVIEW_STATUS = 5.6;
     private const GERMANY = 1;
     private const AUSTRIA = 2;
     private const SWITZERLAND = 4;

@@ -1,6 +1,6 @@
 # Lieferadresse bei Auftragserstellung prüfen
 
-Die Plugin-Aktion prüft die Lieferadresse neuer Standardaufträge aller Herkünfte. Bei einer fehlerhaften Adresse setzt sie den Auftragsstatus auf **5.1** und ergänzt eine interne Auftragsnotiz mit den Fehlergründen. Mehrere Fehler erscheinen gemeinsam in einer Notiz.
+Die Plugin-Aktion prüft die Lieferadresse neuer Standardaufträge aller Herkünfte. Bei einer fehlerhaften Adresse setzt sie den Auftragsstatus auf **5.6** und ergänzt eine interne Auftragsnotiz mit den Fehlergründen. Mehrere Fehler erscheinen gemeinsam in einer Notiz.
 
 > Automatische Lieferadressprüfung
 > - Die Hausnummer fehlt im Feld Adresse 2.
@@ -19,7 +19,7 @@ Die Prüfung arbeitet mit den gespeicherten Adressfeldern. Ob die Anschrift tats
 
 ## Bestehenden Flow aktualisieren
 
-Das Plugin-Set mit Branch `main` erneut bereitstellen. Der bestehende Flow mit dem Auslöser **Auftrag erstellt** und der Plugin-Aktion **DSBO: Hausnummer prüfen und bei Fehlen Status 5.1 setzen** verwendet dieselbe Aktion für die erweiterte Prüfung.
+Das Plugin-Set mit Branch `main` erneut bereitstellen. Der bestehende Flow mit dem Auslöser **Auftrag erstellt** verwendet dieselbe Plugin-Aktion. Sie wird als **DSBO: Lieferadresse prüfen und bei Fehler Status 5.6 setzen** angezeigt.
 
 Für eine Erstinstallation das Repository unter **Plugins → Git** hinzufügen. Das Plugin im passenden Set installieren und bereitstellen. Im Flow Studio **Ereignisgesteuert → Auftrag erstellt → Auftragstyp Auftrag** auswählen und die Aktion unter **Plugins (Legacy)** hinzufügen. Für alle Herkünfte den Herkunftsfilter frei lassen.
 

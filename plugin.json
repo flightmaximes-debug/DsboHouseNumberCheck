@@ -1,9 +1,9 @@
 {
   "name": "DsboHouseNumberCheck",
   "namespace": "DsboHouseNumberCheck",
-  "description": "Prüft die Lieferadresse, setzt fehlerhafte Aufträge auf Status 5.1 und speichert die Gründe in einer internen Auftragsnotiz.",
+  "description": "Prüft die Lieferadresse, setzt fehlerhafte Aufträge auf Status 5.6 und speichert die Gründe in einer internen Auftragsnotiz.",
   "author": "DSBO",
   "type": "general",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "serviceProvider": "DsboHouseNumberCheck\\Providers\\HouseNumberCheckServiceProvider"
 }
