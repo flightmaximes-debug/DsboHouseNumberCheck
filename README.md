@@ -1,10 +1,23 @@
 # Lieferadresse bei Auftragserstellung prüfen
 
-Die Plugin-Aktion prüft die Lieferadresse neuer Standardaufträge aller Herkünfte. Bei einer fehlerhaften Adresse setzt sie den Auftragsstatus auf **5.6** und ergänzt eine interne Auftragsnotiz mit den Fehlergründen. Mehrere Fehler erscheinen gemeinsam in einer Notiz.
+Die Plugin-Aktion prüft die Lieferadresse neuer Standardaufträge aller Herkünfte beim Erstellen des Auftrags.
+
+| Lieferadresse | Ergebnis |
+| --- | --- |
+| Packstation, Paketstation, Postfiliale oder Paketshop | **5.3 Packstation/Postfiliale**, auch bei korrekter Adresse |
+| Abholstelle mit zusätzlichem Adressfehler | **5.3** mit Abholort und allen erkannten Fehlern in einer gemeinsamen internen Notiz |
+| Andere Lieferadresse mit Adressfehler | **5.6** mit interner Fehlernotiz |
+| Korrekte Hausadresse | Der Auftrag behält seinen Status. |
+
+Die Erkennung nutzt die PlentyONE-Kennzeichen für Packstation und Postfiliale sowie die Felder Name 1 bis 4 und Adresse 1 bis 4 der Lieferadresse. Sie erfasst beispielsweise `DHL Packstation 123`, `Postfiliale`, `GLS Paketstation #456`, `DHL Paketshop` und `GLS ParcelShop`. Auch eindeutige Bezeichnungen wie `Paketshop` ohne Anbieterangabe zählen als Abholstelle. Ein Versandprofil allein reicht für die Erkennung nicht aus. Übermittelt ein Marktplatz nur die Hausanschrift eines Geschäfts, braucht das Plugin ein zusätzliches Merkmal zur Zuordnung.
+
+Beispiel für die interne Notiz bei einer Packstation mit fehlender Postnummer
 
 > Automatische Lieferadressprüfung
-> - Die Hausnummer fehlt im Feld Adresse 2.
-> - Address Name 1 (Firma) ist zu lang. Das Feld darf höchstens 40 Zeichen enthalten.
+> - Lieferziel „Packstation“ erkannt. Bitte den Versand an die Abholstelle prüfen.
+> - Für die Packstation fehlt eine gültige DHL-Postnummer. Bitte die Postnummer oder Adresse 3 prüfen.
+
+## Adressprüfung
 
 | Feld | Prüfung |
 | --- | --- |
@@ -19,7 +32,7 @@ Die Prüfung arbeitet mit den gespeicherten Adressfeldern. Ob die Anschrift tats
 
 ## Bestehenden Flow aktualisieren
 
-Das Plugin-Set mit Branch `main` erneut bereitstellen. Der bestehende Flow mit dem Auslöser **Auftrag erstellt** verwendet dieselbe Plugin-Aktion. Sie wird als **DSBO: Lieferadresse prüfen und bei Fehler Status 5.6 setzen** angezeigt.
+Das Git-Plugin auf Branch `main` aktualisieren und das Plugin-Set erneut bereitstellen. Der bestehende Flow mit dem Auslöser **Auftrag erstellt** verwendet dieselbe Plugin-Aktion. Sie wird als **DSBO: Lieferadresse prüfen – Abholstelle 5.3, Adressfehler 5.6** angezeigt.
 
 Für eine Erstinstallation das Repository unter **Plugins → Git** hinzufügen. Das Plugin im passenden Set installieren und bereitstellen. Im Flow Studio **Ereignisgesteuert → Auftrag erstellt → Auftragstyp Auftrag** auswählen und die Aktion unter **Plugins (Legacy)** hinzufügen. Für alle Herkünfte den Herkunftsfilter frei lassen.
 

@@ -19,8 +19,8 @@ class HouseNumberCheckServiceProvider extends ServiceProvider
             'DsboHouseNumberCheck',
             ProcedureEntry::EVENT_TYPE_ORDER,
             [
-                'de' => 'DSBO: Lieferadresse prüfen und bei Fehler Status 5.6 setzen',
-                'en' => 'DSBO: Check delivery address and set status 5.6 if invalid',
+                'de' => 'DSBO: Lieferadresse prüfen – Abholstelle 5.3, Adressfehler 5.6',
+                'en' => 'DSBO: Check delivery address – pickup point 5.3, address error 5.6',
             ],
             CheckDeliveryHouseNumber::class . '@execute'
         );

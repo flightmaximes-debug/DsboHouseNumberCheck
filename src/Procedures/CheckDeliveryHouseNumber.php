@@ -12,10 +12,19 @@ class CheckDeliveryHouseNumber
 {
     private const SALES_ORDER_TYPE = 1;
     private const REVIEW_STATUS = 5.6;
+    private const PICKUP_STATUS = 5.3;
     private const GERMANY = 1;
     private const AUSTRIA = 2;
     private const SWITZERLAND = 4;
     private const HOUSE_NUMBER = '\p{Nd}+(?: ?\p{L})?(?: *[-–\/] *\p{Nd}+(?: ?\p{L})?)?';
+    private const PICKUP_LABELS = [
+        'Packstation' => '(?:(?:DHL|GLS) *)?Ü?Pack *station',
+        'Paketstation' => '(?:(?:DHL|GLS) *)?Paket *(?:station|automat)|(?:GLS|DHL) *(?:Parcel *)?Locker',
+        'Postfiliale' => '(?:DHL *)?Post *filiale|DHL *Filiale',
+        'Paketshop' => '(?:(?:DHL|GLS) *)?Paket *shop|(?:GLS|DHL) *(?:Parcel *)?Shop',
+        'GLS Point' => 'GLS *Point',
+        'DHL ServicePoint' => 'DHL *Service *Point',
+    ];
 
     public function execute(EventProceduresTriggered $event): void
     {
@@ -35,21 +44,71 @@ class CheckDeliveryHouseNumber
             return;
         }
 
-        $errors = $this->getDeliveryAddressErrors($deliveryAddress);
-        if ($errors === []) {
+        $pickupType = $this->getPickupType($deliveryAddress);
+        $reasons = $this->getDeliveryAddressErrors($deliveryAddress);
+        $targetStatus = self::REVIEW_STATUS;
+
+        if ($pickupType !== null) {
+            $targetStatus = self::PICKUP_STATUS;
+            array_unshift($reasons, 'Lieferziel „' . $pickupType . '“ erkannt. Bitte den Versand an die Abholstelle prüfen.');
+        }
+
+        if ($reasons === []) {
             return;
         }
 
-        if ((float) $order->statusId !== self::REVIEW_STATUS) {
-            $orders->update($orderId, ['statusId' => self::REVIEW_STATUS]);
+        if ((float) $order->statusId !== $targetStatus) {
+            $orders->update($orderId, ['statusId' => $targetStatus]);
         }
 
-        $this->addAddressNote($order, $errors);
+        $this->addAddressNote($order, $reasons);
     }
 
-    private function addAddressNote(Order $order, array $errors): void
+    private function getPickupType(Address $address): ?string
     {
-        $text = "Automatische Lieferadressprüfung\n- " . implode("\n- ", $errors);
+        if ($address->isPackstation) {
+            return 'Packstation';
+        }
+        if ($address->isPostfiliale) {
+            return 'Postfiliale';
+        }
+
+        foreach ($this->getPickupFields($address) as $field) {
+            $label = preg_replace('/[\h\p{Pd}\x{00AD}]+/u', ' ', (string) $field) ?? '';
+            if ($label === '' || preg_match('/\b(?:kein(?:e|en)?|nicht|neben|gegenüber|hinter)\b/iu', $label) === 1) {
+                continue;
+            }
+            if (preg_match('/\A *(?:An der|Am|Zur|Zum) +/iu', $label) === 1) {
+                continue;
+            }
+            if (preg_match('/\b(?:Hermes|DPD|UPS|Amazon)\b/iu', $label) === 1
+                && preg_match('/\b(?:DHL|GLS)\b/iu', $label) !== 1
+            ) {
+                continue;
+            }
+
+            foreach (self::PICKUP_LABELS as $type => $pattern) {
+                if (preg_match('/(?<!\p{L})(?:' . $pattern . ')(?!\p{L})/iu', $label) === 1) {
+                    return $type;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function getPickupFields(Address $address): array
+    {
+        // Imports can put the pickup label in the company, c/o or additional address fields.
+        return [
+            $address->address1, $address->address2, $address->address3, $address->address4,
+            $address->name1, $address->name2, $address->name3, $address->name4,
+        ];
+    }
+
+    private function addAddressNote(Order $order, array $reasons): void
+    {
+        $text = "Automatische Lieferadressprüfung\n- " . implode("\n- ", $reasons);
 
         foreach ($order->comments ?? [] as $comment) {
             if (!(bool) $comment->isVisibleForContact && (string) $comment->text === $text) {
@@ -129,8 +188,15 @@ class CheckDeliveryHouseNumber
         $street = $this->normalizeField((string) $address->address1);
         $number = $this->normalizeField((string) $address->address2);
 
-        if (preg_match('/\A(?:Packstation|Postfiliale|DHL Paketshop)\z/i', $street) === 1) {
-            return $this->getDhlAddressErrors($address, $street, $number);
+        $isDhlPackstation = preg_match('/\A(?:DHL[ -]*)?Pack[ -]*station\z/iu', $street) === 1
+            && preg_match('/\bGLS\b/iu', implode(' ', $this->getPickupFields($address))) !== 1;
+        if ($isDhlPackstation || preg_match('/\A(?:(?:DHL[ -]*)?Post[ -]*filiale|DHL[ -]*Paket[ -]*shop)\z/iu', $street) === 1) {
+            return $this->getDhlAddressErrors($address, $isDhlPackstation, $number);
+        }
+
+        // A GLS station ID can already be part of the destination label, e.g. "Paketstation #456".
+        if ($number === '' && preg_match('/\A(?:GLS[ -]*)?Paket[ -]*station *# *[A-Z0-9][A-Z0-9-]*\z/iu', $street) === 1) {
+            return [];
         }
 
         if ($street === '') {
@@ -156,7 +222,7 @@ class CheckDeliveryHouseNumber
         return $errors;
     }
 
-    private function getDhlAddressErrors(Address $address, string $street, string $number): array
+    private function getDhlAddressErrors(Address $address, bool $isPackstation, string $number): array
     {
         $errors = [];
 
@@ -168,7 +234,7 @@ class CheckDeliveryHouseNumber
             $errors[] = 'Bitte die dreistellige Nummer der Packstation oder Filiale in Adresse 2 eintragen.';
         }
 
-        if (strcasecmp($street, 'Packstation') === 0
+        if ($isPackstation
             && preg_match('/\A[0-9]+\z/', $this->normalizeField((string) $address->postident)) !== 1
             && preg_match('/\A[0-9]+\z/', $this->normalizeField((string) $address->address3)) !== 1
         ) {
